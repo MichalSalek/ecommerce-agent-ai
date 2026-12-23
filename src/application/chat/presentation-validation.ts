@@ -210,6 +210,7 @@ export function validatePresentation(
       "Use canonical cards and supported references, not URLs/markup.",
     );
   // Prices in advice are resolved by the application. Avoid unchecked numeric currency claims.
+  // A currency ends before a letter, not at \b: \b never matches between a symbol such as € and a space.
   const withoutReferences = answer.text.replace(/\[\[[^\]]+\]\]/g, "");
   if (cited.length) {
     if (
@@ -356,7 +357,7 @@ export function validatePresentation(
     ].filter((n): n is number => typeof n === "number");
   });
   for (const match of withoutReferences.matchAll(
-    /(?:EUR|€)\s*(\d+(?:[.,]\d+)?)|(\d+(?:[.,]\d+)?)\s*(?:EUR|euros?|€)\b/gi,
+    /(?:EUR|€)\s*(\d+(?:[.,]\d+)?)|(\d+(?:[.,]\d+)?)\s*(?:EUR|euros?|€)(?!\p{L})/giu,
   )) {
     const amount = Number((match[1] ?? match[2]).replace(",", "."));
     if (
@@ -368,7 +369,7 @@ export function validatePresentation(
       );
   }
   if (
-    /(?:USD|GBP|PLN|[$£¥₹])\s*\d|\d+\s*(?:USD|GBP|PLN|zł|zl|£|¥|₹)\b/i.test(
+    /(?:USD|GBP|PLN|[$£¥₹])\s*\d|\d\s*(?:USD|GBP|PLN|zł|zl|złot\p{L}*|[$£¥₹])(?!\p{L})/iu.test(
       withoutReferences,
     )
   )
