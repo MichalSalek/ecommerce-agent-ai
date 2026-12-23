@@ -7,7 +7,8 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Aurelle - shop and assistant",
   description: "A demo shop with an AI shopping assistant",
-  robots: { index: false, follow: false },
+  // The demo stays out of search results, but its links (author, source code) may be followed.
+  robots: { index: false, follow: true },
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
@@ -48,6 +49,12 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <main>{children}</main>
             <footer className="site-footer">
               <span>Demo store / Prices in EUR / No real orders</span>
+              <span>
+                Built by{" "}
+                <a href="https://michalsalek.com/" rel="author">
+                  Michał Sałek
+                </a>
+              </span>
               <a
                 href="https://github.com/MichalSalek/ecommerce-agent-ai"
                 target="_blank"
