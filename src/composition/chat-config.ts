@@ -43,5 +43,7 @@ export function chatConfig(env: Record<string, string | undefined> = process.env
   const apiKey = env.GROQ_API_KEY || (!render && env.AURELLE_GROQ_KEY_FILE
     ? parseEnv(readFileSync(env.AURELLE_GROQ_KEY_FILE, "utf8")).API_KEY
     : undefined);
-  return { provider: GROQ_IDENTITY.provider, groq: { baseURL: GROQ_IDENTITY.baseURL, modelId: GROQ_IDENTITY.modelId, apiKey } };
+  // GROQ_API_KEY_2 to GROQ_API_KEY_9 add capacity for the same model when the first credential runs out.
+  const extraApiKeys = [2, 3, 4, 5, 6, 7, 8, 9].flatMap((position) => env[`GROQ_API_KEY_${position}`]?.trim() || []);
+  return { provider: GROQ_IDENTITY.provider, groq: { baseURL: GROQ_IDENTITY.baseURL, modelId: GROQ_IDENTITY.modelId, apiKey, ...(extraApiKeys.length ? { extraApiKeys } : {}) } };
 }

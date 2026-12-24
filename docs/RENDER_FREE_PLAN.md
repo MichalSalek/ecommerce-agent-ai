@@ -26,7 +26,7 @@ Provider memory samples after initial retrieval were approximately 375 and 421 M
 
 Better Stack monitor `5239952`, named `Aurelle web service`, uses the existing BV account. It checks GET `/api/health` every 180 seconds for HTTP success and `"service":"aurelle"`, with TLS validation and email alerts. Existing monitors remain unchanged. There is no separate status page. The monitor is included in the founder cockpit's canonical monitoring inventory.
 
-The service reads the shop credential from the protected Render runtime variable `GROQ_API_KEY`. Use a dedicated Groq organization to isolate its quota from other applications. Keep credentials and provider account identifiers private.
+The service reads the shop credential from the protected Render runtime variable `GROQ_API_KEY`. Optional `GROQ_API_KEY_2` to `GROQ_API_KEY_9` add capacity for the same model: a request goes to the next credential only when the ones before it are out of capacity or refused. Keep credentials and provider account identifiers private.
 
 For updates: select a green release, deploy that commit explicitly through Render, then run `npm run verify:deployment -- URL FULL_SHA` and browser checks for affected behavior. Roll back to the previous successful deployment if runtime acceptance fails. Do not clear build caches or rebuild unchanged images without a reason.
 
@@ -69,6 +69,6 @@ The real four-turn public coffee/details/comparison/cart check and scoped failur
 
 ## Current chat configuration, 2026-11-25
 
-Deploy with the shop-only `GROQ_API_KEY`. The model and direct endpoint are fixed in source. Every public retry uses `openai/gpt-oss-120b`. Remove legacy fallback credentials and provider overrides from the Render service. The 27B route is available only for local QA. See [release verification](VERIFICATION.md) for the incident trace and acceptance.
+Deploy with the shop-only `GROQ_API_KEY`. The model and direct endpoint are fixed in source. Every public retry uses `openai/gpt-oss-120b`. Further credentials serve the same model and never another one. Remove legacy provider overrides from the Render service. The 27B route is available only for local QA. See [release verification](VERIFICATION.md) for the incident trace and acceptance.
 
 The owner authorized the complete live conversation matrix on this release using the dedicated shop allowance, with no reserve for another application. The original small canary ledger remains the record of the first probes. Additional acceptance calls are accounted for from the provider's response metadata. Any balancer-assisted QA stays outside the deployed storefront.

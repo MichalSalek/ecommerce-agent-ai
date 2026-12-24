@@ -67,3 +67,36 @@ test("explicit local key file is parsed only for local normal runtime", async ()
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+const completion = (content: string) => Response.json({ id: "completion-id", model: GROQ_MODEL, created: 0, object: "chat.completion", choices: [{ index: 0, message: { role: "assistant", content }, finish_reason: "stop" }], usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 } });
+const keyOf = (init?: RequestInit) => new Headers(init?.headers).get("authorization")!.replace("Bearer ", "");
+
+test("further credentials serve the same model only when the ones before them are out of capacity", async () => {
+  const config = chatConfig({ GROQ_API_KEY: "first", GROQ_API_KEY_2: "second", GROQ_API_KEY_3: " ", GROQ_API_KEY_4: "fourth" });
+  assert.deepEqual(config.provider === "groq" && config.groq.extraApiKeys, ["second", "fourth"]);
+  const used: string[] = [], models = new Set<string>();
+  let time = 1_000_000, busy = new Set(["first"]);
+  const runtime = createGroqRuntime({ ...direct, apiKey: "first", extraApiKeys: ["second", "fourth"] }, async (_url, init) => {
+    used.push(keyOf(init));
+    models.add(JSON.parse(String(init?.body)).model);
+    return busy.has(keyOf(init)) ? Response.json({ error: { message: "limited" } }, { status: 429, headers: { "retry-after": "30" } }) : completion(keyOf(init));
+  }, () => time);
+  const ask = async () => (await generateText({ model: runtime.model, prompt: `question ${used.length}`, maxRetries: 0 })).text;
+  assert.equal(await ask(), "second");
+  // The refused credential is not asked again before its deadline, and the first one leads again after it.
+  assert.equal(await ask(), "second");
+  assert.deepEqual(used, ["first", "second", "second"]);
+  time += 91_000;
+  busy = new Set();
+  assert.equal(await ask(), "first");
+  assert.deepEqual([...models], [GROQ_MODEL]);
+});
+
+test("a revoked credential is skipped, and when all are busy the shopper hears the shortest wait", async () => {
+  const seconds: Record<string, string> = { first: "40", second: "25" };
+  const runtime = createGroqRuntime({ ...direct, apiKey: "first", extraApiKeys: ["revoked", "second"] }, async (_url, init) => {
+    if (keyOf(init) === "revoked") return Response.json({ error: { message: "invalid" } }, { status: 401 });
+    return Response.json({ error: { message: "limited" } }, { status: 429, headers: { "retry-after": seconds[keyOf(init)] } });
+  });
+  await assert.rejects(generateText({ model: runtime.model, prompt: "test", maxRetries: 0 }), (error: { statusCode?: number; responseHeaders?: Record<string, string> }) => error.statusCode === 429 && Number(error.responseHeaders?.["retry-after"]) <= 25);
+});
