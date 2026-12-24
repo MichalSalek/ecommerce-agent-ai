@@ -444,7 +444,7 @@ test("a single named lookup honors its promised detail read without another inte
     { name: "searchProducts", input: { operation: "new", mode: "lookup", language: "pl", criteria: { query: "glass carafe", maxPrice: 1000 }, continueWith: "getProductDetails" } },
     { name: "answerProductQuestion", input: { status: "missing", answer: "" } },
   ]);
-  const result = await runAgent(mock.runtime.model, catalog, { text: "Czy sklep podaje maksymalną temperaturę dla Glass carafe?", userMessageId: "named-lookup-detail", state: initialAgentState() }, new AbortController().signal, mock.runtime);
+  const result = await runAgent(mock.runtime.model, catalog, { text: "Jaką maksymalną temperaturę wytrzymuje Glass carafe?", userMessageId: "named-lookup-detail", state: initialAgentState() }, new AbortController().signal, mock.runtime);
   assert.equal(mock.requests.length, 2);
   assert.equal(searches[0].maxPrice, undefined);
   assert.deepEqual(details, ["carafe"]);

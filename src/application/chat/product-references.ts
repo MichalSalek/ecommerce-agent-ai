@@ -1,5 +1,7 @@
 import { products, catalogById } from "@/data/products";
 import { productTypes } from "@/domain/catalog/taxonomy";
+import { MATERIAL_FACTS } from "@/domain/catalog/material-facts";
+import { catalogMaterial } from "@/application/catalog/material-language";
 
 const foldComparison = (value: string) =>
   value
@@ -38,6 +40,33 @@ export function asksStorageCare(text: string): boolean {
   return /^(?:(?:a|wiec|and|so|then)\s+)?(?:jak|gdzie|how|where)\b/.test(current) &&
     /\b(?:przechow\w*|schow\w*|stor(?:e|ing)|keep|put away)\b/.test(current) &&
     !/["“”„]|\b(?:buy|sell|find|shop|recommend\w*|compar\w*|kup\w*|szuk\w*|polec\w*|porown\w*|track\w*|zamow\w*)\b/.test(current);
+}
+
+const wordStart = (text: string, term: string) => new RegExp(`\\b${escapedLabel(term)}`).test(text);
+
+/** The only product with the named type and material, for example “do szklanej karafki”. */
+function describedProduct(text: string): string | undefined {
+  const types = Object.entries(productTypes).filter(([, type]) => [type.en, type.pl, ...type.aliases].some((name) => wordStart(text, name)));
+  const materials = new Set(Object.keys(MATERIAL_FACTS).flatMap((name) => {
+    const material = catalogMaterial(name);
+    return material?.terms.some((term) => term.length >= 4 && wordStart(text, term)) ? [material.key] : [];
+  }));
+  if (types.length !== 1 || materials.size !== 1) return undefined;
+  const [material] = materials;
+  const found = products.filter((product) => product.productType === types[0][0] && catalogMaterial(product.material)?.key === material);
+  return found.length === 1 ? found[0].id : undefined;
+}
+
+/**
+ * A yes-or-no question about one identified product (“Can I pour boiling water into the glass carafe?”).
+ * Its record is needed before any answer, so the application reads it without asking the model which tool to use.
+ */
+export function productAskedAbout(text: string): string | undefined {
+  const current = foldComparison(text).trim();
+  if (!/^(?:(?:a|and|so)\s+)?(?:czy|moge|mozna|can i|could i|may i|is|are|does|do|will)\b[^.!?]*\?$/.test(current) ||
+      /["“”„]|\b(?:mac?ie|masz|sprzeda\w*|kupi\w*|dod\w*|zamow\w*|szuk\w*|polec\w*|porown\w*|tansz\w*|inn\w*|podobn\w*|you (?:have|sell|stock)|there|buy|add|order|find|recommend|compar\w*|cheaper|other|similar)\b/.test(current)) return undefined;
+  const named = exactNamedProducts(text);
+  return named.length === 1 ? named[0] : named.length ? undefined : describedProduct(current);
 }
 
 export function asksForChoice(text: string): boolean {

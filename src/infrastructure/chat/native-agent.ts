@@ -32,6 +32,7 @@ import {
   asksForChoice,
   exactNamedProducts,
   asksStorageCare,
+  productAskedAbout,
   hasDistinctComparisonSubjects,
   literalProductList,
   mentionsBudget,
@@ -1295,6 +1296,10 @@ async function executeAgent(
       // Read the identified record before asking the model for care advice. A storage instruction does not request a new product.
       forcedCall = { toolName: "getProductDetails", toolCallId: "app-product-care", input: { productId: ids[0] } };
     }
+  }
+  if (!turn.action && !forcedCall && !namedComparison.length && !hasCartInstruction(turn.text) && !shopperTopic) {
+    const id = productAskedAbout(turn.text);
+    if (id) forcedCall = { toolName: "getProductDetails", toolCallId: "app-product-question", input: { productId: id } };
   }
   const capabilityRequest = !turn.action && !hasCartInstruction(turn.text) && (
     asksForShoppingIntroduction(turn.text) || externalCartDependency || shopperTopic === "payments" || shopperTopic === "unprovidedBudget" || shopperTopic === "catalogAccess" || shopperTopic === "identity" || shopperTopic === "projectName" || shopperTopic === "accounts" || shopperTopic === "sessions" || shopperTopic === "technology" ||

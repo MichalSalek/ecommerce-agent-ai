@@ -10,9 +10,9 @@ import type { CatalogService } from "../src/application/catalog/catalog-service"
 let sequence = 0;
 async function ask(request: string, productId: string, detail: object, finish = "tool_calls") {
   let calls = 0;
-  const runtime = createGroqRuntime({ baseURL: "http://127.0.0.1:8787/v1", modelId: "test", apiKey: "fixture-only" }, async () => {
+  const runtime = createGroqRuntime({ baseURL: "http://127.0.0.1:8787/v1", modelId: "test", apiKey: "fixture-only" }, async (_input, init) => {
     calls++;
-    const first = calls === 1;
+    const first = !String(init?.body).includes('"answerProductQuestion"');
     const name = first ? "getProductDetails" : "answerProductQuestion";
     const input = first ? { productId } : detail;
     return Response.json({ id: `detail-render-${calls}`, model: "test", created: 0, object: "chat.completion", choices: [{ index: 0, message: { role: "assistant", content: null, tool_calls: [{ id: `call-${calls}`, type: "function", function: { name, arguments: JSON.stringify(input) } }] }, finish_reason: first ? "tool_calls" : finish }], usage: { prompt_tokens: 2, completion_tokens: 1, total_tokens: 3 } });
@@ -33,7 +33,8 @@ test("verified source fragments answer handle presence naturally in Polish and E
     ["A czy te kubki mają uchwyty?", "handles", "Tak, w katalogu dla produktu Ceramic mugs podano uchwyt."],
   ] as const) {
     const { result, calls } = await ask(request, "mugs", supported(draft));
-    assert.equal(calls, 2);
+    // A yes-or-no question naming the product reads its record without a model call; “these mugs” still needs one.
+    assert.equal(calls, request.includes("Ceramic mugs") ? 1 : 2, request);
     assert.equal(result.status.status, "complete");
     assert.equal(result.operation.status, "completed");
     assert.equal(result.answer, expected);
