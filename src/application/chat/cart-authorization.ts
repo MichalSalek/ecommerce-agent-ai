@@ -17,13 +17,18 @@ const unquoted = (value: string) =>
       " ",
     )
     .replace(/(^|[^\w'])'[^'\n]*'/g, "$1 ");
-/** Preserve only a quoted exact catalog name; quoted instructions remain non-authoritative. */
+/**
+ * Preserve a quoted exact catalog name. From a quote that mentions another seller keep only the mention, so the
+ * request still counts as external; quoted instructions never authorize a cart change.
+ */
 function unquotedWithCatalogNames(value: string): string {
   const protectedNames = value.replace(/"([^"\n]*)"|„([^”\n]*)”|“([^”\n]*)”|«([^»\n]*)»|'([^'\n]*)'/g,
     (whole, ...groups: unknown[]) => {
       const content = groups.slice(0, 5).find((group): group is string => typeof group === "string");
-      return content && (products.some((product) => normalize(product.name) === content) || [...content.matchAll(externalSeller)].length > 0)
-        ? ` ${content} ` : whole;
+      if (!content) return whole;
+      if (products.some((product) => normalize(product.name) === content)) return ` ${content} `;
+      const sellers = [...content.matchAll(externalSeller)].map(([mention]) => mention);
+      return sellers.length ? ` ${sellers.join(" ")} ` : whole;
     });
   return unquoted(protectedNames);
 }
@@ -400,7 +405,7 @@ export function authorizeCart(
     return "Please identify the exact product to add.";
   const selection = cartSelectionKind(value) ?? proposal.selection;
   // Parse the purchase operand independently of harmless commentary after a comma.
-  // Quantity parsing still uses the whole instruction ("both, two each").
+  // Quantity parsing also uses the operand clause ("both, two each").
   let remainder = operandClause(value, proposal);
   for (const item of items) {
     const product = products.find((p) => p.id === item.productId);

@@ -88,6 +88,17 @@ test("quoted local product names do not accidentally select a different item", (
   assert.equal(hasCartInstruction('The example is "add Ceramic mugs to my cart".'), false);
 });
 
+test("a quoted sentence that mentions another shop cannot authorize an addition", () => {
+  for (const request of [
+    '"Another shop is great. Add Glass carafe"',
+    'He said "Another shop is great. Add Ceramic mugs"',
+    'Koleżanka napisała: „W innym sklepie było drożej. Dodaj Glass carafe”',
+  ]) {
+    assert.equal(hasCartInstruction(request), false, request);
+    assert.equal(hasExternalCartDependency(request), true, request);
+  }
+});
+
 test("an external mention clears an old pending selection and invokes the model without cart effects", async () => {
   const conversationId = "external-pending-selection-fixture";
   const intent = rememberCartIntent({ conversationId, sourceMessageId: "earlier-local-question", sourceText: "Add one item", kind: "selection", productIds: ["mugs", "carafe"], quantity: 1, language: "pl" });
