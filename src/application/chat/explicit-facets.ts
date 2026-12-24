@@ -201,13 +201,16 @@ function positivelyMentions(
     return false;
   });
 }
+const putsSomethingIn = /\b(?:wl(?:ac|ewac|eje|ewam)|nal(?:ac|ewac|eje|ewam)|przel(?:ac|ewac)|wsyp(?:ac|ywac)|wloz(?:yc|e)|wkladac)\b/;
 function hardMaterialMention(text: string, terms: string[], quote?: string): boolean {
   if (quote && (!fold(text).includes(fold(quote)) || !mentions(quote, terms))) return false;
   return positiveClauses(text).flatMap(clause => clause.split(/,(?!\s*(?:or|lub|albo)\b)/)).some(clause => {
     if (/\b(?:prefer\w*|ideally|optional\w*|or|lub|albo|ewentualnie|wole|najchetniej|najlepiej|mile widzian\w*)\b/.test(clause)) return false;
-    // The material in “a cover for my ceramic mug” belongs to the mug.
-    const subject = clause.replace(/\b(?:for|do|dla|na)\s+(?!(?:sale|sprzedazy)\b)/g, (match, index: number) =>
-      /\b(?:look(?:ing)?|search(?:ing)?|shop(?:ping)?)\s*$/.test(clause.slice(0, index)) ? match : "|").split("|")[0];
+    // The material in “a cover for my ceramic mug” belongs to the mug. In Polish “do” also means “into”:
+    // “wlać do szklanej karafki” asks about the carafe itself.
+    const relation = putsSomethingIn.test(clause) ? clause.replace(/\bdo\b/g, "w") : clause;
+    const subject = relation.replace(/\b(?:for|do|dla|na)\s+(?!(?:sale|sprzedazy)\b)/g, (match, index: number) =>
+      /\b(?:look(?:ing)?|search(?:ing)?|shop(?:ping)?)\s*$/.test(relation.slice(0, index)) ? match : "|").split("|")[0];
     return positivelyMentions(subject, terms);
   });
 }

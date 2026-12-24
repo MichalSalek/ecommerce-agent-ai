@@ -798,3 +798,13 @@ test("a hard material belongs to the requested item and keeps other active requi
     { operation: "new", language: "en", criteria: { query: "ceramic mugs with blue handles" } }, [material]);
   assert.equal(qualified.change?.criteria.query, "ceramic mugs with blue handles");
 });
+test("a question about putting something into a product names its material, a cover for it does not", () => {
+  const change = { operation: "new" as const, language: "pl" as const, criteria: { query: "glass carafe" } };
+  const filters = [{ facet: "type" as const, value: "carafe", userQuote: "szklanej karafki" }, { facet: "material" as const, value: "glass", userQuote: "szklanej" }];
+  for (const question of ["Czy do szklanej karafki można wlać wrzątek?", "Mogę nalać gorącej wody do szklanej karafki?"]) {
+    const result = resolveExplicitFacets(question, before, change, filters);
+    assert.equal(result.error, undefined, question);
+    assert.deepEqual(result.change?.criteria.requiredFeatures, ["glass"], question);
+  }
+  assert.ok(resolveExplicitFacets("Szukam pokrowca do szklanej karafki.", before, change, filters).error);
+});
