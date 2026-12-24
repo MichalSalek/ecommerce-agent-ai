@@ -47,6 +47,8 @@ The catalog's short purpose text and fuller product specifications are embedded 
 
 The content-addressed table fingerprint includes the full catalog, encoder identity, both actual embedding texts and the vector representation version. Changes create a new table rather than mixing embedding spaces or replacing an active index. See [agent architecture](docs/AGENT_ARCHITECTURE.md) for the execution paths and boundaries.
 
+Two articles explain the design: [How to keep an AI shopping assistant from inventing prices](https://michalsalek.com/blog/ai-shopping-assistant-without-invented-prices/) and [What an AI assistant costs to run and how to work it out](https://michalsalek.com/blog/how-much-an-ai-assistant-costs-to-run/).
+
 ### Cart, history and limits
 
 The cart stores IDs and quantities, while names, prices and stock come from the catalog. An action ID derived from the conversation and user-message IDs makes retries idempotent. The cart, operation ledger and receipts are saved in one local storage write; existing cart data remains readable. Only an active live stream can execute an action, so restoring history or receiving a cancelled response does not repeat it. A line is limited to 99 units, and unavailable products cannot be added. If saving fails, the action is not confirmed as added and a local retry reuses the same operation without a model. Cart clarification stores only a nonce in the checkpoint; the process retains one intention per conversation for ten minutes, with at most 300 entries. A short confirmation resolves only a live, fixed proposal. Expired or missing intentions require a new selection or quantity.
