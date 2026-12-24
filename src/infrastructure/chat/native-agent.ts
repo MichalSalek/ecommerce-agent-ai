@@ -2066,7 +2066,9 @@ async function executeAgent(
         case "getProductDetails": {
           progress("details");
           const input = call.input as { productId: string };
-          const product = await catalog.details(input.productId);
+          // The shopper and the model name products; an exact name is as good as its ID.
+          const named = products.find((item) => item.name.toLowerCase() === input.productId.trim().toLowerCase());
+          const product = await catalog.details(named?.id ?? input.productId);
           if (product) effectReferences = [product.id];
           if (
             product &&
@@ -2252,7 +2254,7 @@ async function executeAgent(
             ? output.products.map((product) => product.id)
             : []
           : name === "getProductDetails" && !hasError
-            ? [(call.input as { productId: string }).productId]
+            ? [(output as { id: string }).id]
             : name === "compareProducts"
               ? (compared?.productIds ?? [])
               : name === "proposeCart" && !hasError

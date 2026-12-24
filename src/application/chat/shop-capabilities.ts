@@ -71,6 +71,12 @@ export function capabilityAnswerError(text: string, language: "pl" | "en", requi
   if (folded.split(/[.!?;,]|\b(?:but|however|ale|jednak|natomiast)\b/).some(clause =>
     promisedPayment.test(clause) && !/\b(?:nie|bez|brak|no|never|cannot|can.t|won.t|not)\b/.test(clause)))
     return "No card will be charged at any point. This demonstration store has no checkout.";
+  // Seen live: with the facts in its instructions the model still answered that the shop takes Visa and MasterCard.
+  const acceptsPayment = /\b(?:mozna|mozesz|mozecie|moge|akceptuj\w*|przyjmuj\w*|obsluguj\w*|zaplacisz|(?:i|we|you) (?:can|may|accept|take|support)|accepts?|takes?)\b.{0,60}\b(?:plac\w*|zaplac\w*|platnos\w*|kart\w* (?:platnicz|kredytow|debetow)\w*|visa|mastercard|blik\w*|paypal|pay|paying|payments?|credit cards?|debit cards?)\b/;
+  const aboutPolicy = /\b(?:zasad\w*|warunk\w*|informacj\w*|polic(?:y|ies)|terms)\b/;
+  if (folded.split(/[.!?;]|\b(?:but|however|ale|jednak|natomiast)\b/).some((clause) =>
+    acceptsPayment.test(clause) && !aboutPolicy.test(clause) && !/\b(?:nie|bez|brak|no|never|cannot|can.t|don.t|doesn.t|not|without)\b/.test(clause)))
+    return "The demonstration store takes no payments.";
   const externalAccess = /\b(?:i (?:can )?(?:access|look up|browse|search|check|track)|(?:moge |potrafie )?(?:sprawdzac|przeszukiwac|przegladac|sledzic)|mam dostep do)\b.{0,45}\b(?:other stores?|other shops?|other websites?|your account|your order history|zewnetrzn\w* stron\w*|innych sklepow|twojego konta|historii zamowien)\b/;
   const unsupported = /\b(?:place (?:an? |the )?order|track (?:an? |the )?order|checkout|book (?:a |an )?(?:delivery|appointment)|apply (?:a |an )?(?:discount|promo)|realizowac zamowieni\w*|skladac zamowieni\w*|sledzic (?:twoje )?zamowieni\w*|rezerwowac dostawe|naliczac rabat\w*)\b/;
   const denial = /\b(?:cannot|can't|do not|don't|does not|doesn't|no|nie|bez)\b/;

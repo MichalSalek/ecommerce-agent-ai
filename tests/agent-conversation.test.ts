@@ -241,10 +241,10 @@ test("general capabilities complete with one provider-generated tool call in PL 
     assert.deepEqual(result.presentation.productIds, []);
     assert.deepEqual(result.evidence.map((item) => item.tool), ["getShoppingCapabilities"]);
     const tool = mock.requests[0].tools.find((item: any) => item.function.name === "getShoppingCapabilities");
-    assert.match(tool.function.description, /role, data access/);
+    assert.match(tool.function.description, /yourself, your sources/);
     const profile = mock.requests[0].messages.find((message: any) => message.role === "system").content;
-    assert.match(profile, /Find and refine Aurelle products/);
-    assert.match(profile, /no external store or web search.*checkout/);
+    assert.match(profile, /find and compare products/);
+    assert.match(profile, /no access to the web, other stores.*no real orders, payments or tracking/);
   }
 });
 

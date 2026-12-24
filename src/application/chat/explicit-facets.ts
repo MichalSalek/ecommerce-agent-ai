@@ -79,7 +79,7 @@ function positiveClauses(text: string): string[] {
     );
 }
 function negatedAt(clause: string, index: number): boolean {
-  return /\b(?:not|no|never|without|dont|don't|nie|bez|zadn\w*)(?:\s+\w+){0,2}\s*$/.test(
+  return /\b(?:not|no|never|without|nothing|none|dont|don't|nie|bez|nic|zadn\w*)(?:\s+\w+){0,2}\s*$/.test(
     clause.slice(0, index),
   );
 }
@@ -188,7 +188,7 @@ function positivelyMentions(
       )
         continue;
       if (
-        /\b(?:not|no|never|without|exclude|except|don'?t|doesn'?t|isn'?t|aren'?t|nie|bez|zadn\w*)(?:\s+\w+){0,2}\s*$/.test(
+        /\b(?:not|no|never|without|exclude|except|don'?t|doesn'?t|isn'?t|aren'?t|nothing|none|nie|bez|nic|zadn\w*)(?:\s+\w+){0,2}\s*$/.test(
           prefix,
         )
       )
@@ -355,7 +355,9 @@ export function resolveExplicitFacets(
   filters: ExplicitFacet[],
 ) {
   const issues: string[] = [];
-  filters = filters.map(normalizeTypeFacet);
+  // A type sent as a kind (“kind: chair”) names the same thing.
+  filters = filters.map((filter) => filter.facet === "kind" && !Object.hasOwn(productKinds, filter.value) && Object.hasOwn(productTypes, filter.value)
+    ? { ...filter, facet: "type" as const } : filter).map(normalizeTypeFacet);
   const proposed = change;
   change = normalizeFunctionalTransition(text, before, change, filters);
   if (change !== proposed) {
@@ -465,14 +467,15 @@ export function resolveExplicitFacets(
       return (!filter.userQuote || fold(text).includes(fold(filter.userQuote))) &&
         (label === "garden" || label === "furniture" || outdoorFurnitureIntent(filter.value));
     });
-    if (categoriesGrounded && filters.every((filter) => filter.facet === "category")) {
+    const namesFurniture = (filter: ExplicitFacet) => filter.facet === "kind" && filter.value === "furniture";
+    if (categoriesGrounded && filters.every((filter) => filter.facet === "category" || namesFurniture(filter))) {
       if (criteria.useEnvironment && criteria.useEnvironment !== "outdoor") {
         issues.push("Outdoor furniture conflicts with the proposed use environment; correct the criteria.");
       } else {
         criteria.productKind = "furniture";
         criteria.useEnvironment = "outdoor";
         if (!criteria.query || redundantOutdoorFurnitureQuery(text, criteria.query)) criteria.query = "";
-        if (!departmentNamed) filters = filters.filter((filter) => filter.facet !== "category");
+        filters = filters.filter((filter) => !namesFurniture(filter) && (departmentNamed || filter.facet !== "category"));
       }
     }
   }
@@ -580,6 +583,11 @@ export function resolveExplicitFacets(
     const categoryChoice =
       filter.facet !== "category" ||
       departmentNamed;
+    // “A chair” already means furniture: the kind of a type named in the same call adds nothing and is no reason to refuse.
+    if (
+      !carried && !named && filter.facet === "kind" &&
+      filters.some((other) => other.facet === "type" && productTypes[other.value]?.kind === filter.value)
+    ) continue;
     if (
       !carried &&
       (!named ||

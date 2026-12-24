@@ -71,27 +71,25 @@ export const nativeTools = {
     inputSchema: detailAnswerSchema,
   }),
   getShoppingCapabilities: tool({
-    description: "Answer the shopper's question about your role, data access, or ability to perform an action. Address their exact request in the first person. For a general introduction, name a few supported actions. Specific catalog searches use searchProducts.",
+    description: "Answer a question about yourself, your sources or an action you may not be able to do.",
     inputSchema: z.object({
-      answer: z.string().max(2000).optional().describe("Write one or two short sentences, normally 20–35 words total. Answer this exact question as the store assistant in the shopper's language. Omit unrelated operations and limits."),
+      answer: z.string().max(2000).optional().describe("Your reply to exactly this question, 20–35 words, first person, in the shopper's language."),
     }),
   }),
   searchProducts: tool({
     description:
-      "Search and update one shopping transition, or perform an independent lookup.",
+      "Find products for a need, or look one up.",
     inputSchema: modelTransitionSchema.extend({
       mode: z
         .enum(["recommend", "lookup"])
         .describe(
-          "recommend updates active search; lookup reads independent criteria without changing it.",
+          "lookup reads without changing the active search.",
         ),
       explicitFilters: z
         .array(explicitFacetSchema)
         .max(12)
         .nullish()
-        .describe(
-          "Use the catalog ID in value and the shopper’s exact words in userQuote. Required material (e.g. ceramic) is a material facet. Category must be an explicitly named department.",
-        ),
+        .describe("Only what the shopper named."),
       rejections: z
         .array(
           z.object({
@@ -102,18 +100,16 @@ export const nativeTools = {
         .max(10)
         .nullish()
         .describe(
-          "Only explicitly rejected products with an exact CURRENT quote.",
+          "Products rejected in CURRENT, with the exact quote.",
         ),
       continueWith: z
         .enum(["presentAnswer", "compareProducts", "getProductDetails"])
-        .describe(
-          "Next step: present recommendations, compare, or inspect details.",
-        ),
+        .describe("The next step."),
     }).transform(omitNullModelFields),
   }),
   getCatalogOverview: tool({
     description:
-      "Count the matching assortment without excluding shown products.",
+      "Count matching products, shown ones included.",
     inputSchema: z.object({
       criteria: modelCriteriaSchema,
       explicitFilters: z.array(explicitFacetSchema).max(12).nullish(),
@@ -121,36 +117,36 @@ export const nativeTools = {
     }).transform(omitNullModelFields),
   }),
   getCategories: tool({
-    description: "Read category counts and examples.",
+    description: "List categories with counts.",
     inputSchema: z.object({}),
   }),
   getProductDetails: tool({
-    description: "Read verified details for one product ID.",
+    description: "Read one product by ID or exact English name.",
     inputSchema: z.object({
       productId: z.string(),
       continueWith: z
         .enum(["presentAnswer", "readMore"])
         .optional()
         .describe(
-          "Default: finish after this read. Use readMore only when another distinct read is needed for CURRENT.",
+          "readMore only if CURRENT needs another read.",
         ),
     }),
   }),
   compareProducts: tool({
     description:
-      "Compare 2–10 requested or recently shown product IDs or exact English names; never add extra products.",
+      "Compare 2–10 requested or shown products, by ID or exact English name.",
     inputSchema: z.object({
       productIds: z.array(z.string()).min(2).max(10),
       continueWith: z
         .enum(["presentAnswer", "readMore"])
         .optional()
         .describe(
-          "Default: finish after this comparison. Use readMore only for another distinct requested read.",
+          "readMore only if CURRENT needs another read.",
         ),
     }),
   }),
   getPolicy: tool({
-    description: "Read the shop's delivery, returns or payment policy. Use delivery-and-returns when the shopper asks about both, and return-shipping when they ask what sending an item back costs or who pays.",
+    description: "Read a policy. topic: delivery, returns, payments, delivery-and-returns when both are asked, return-shipping for the cost of sending an item back.",
     inputSchema: z.object({ topic: z.string().max(200) }),
   }),
   proposeCart: tool({
@@ -160,7 +156,7 @@ export const nativeTools = {
   }),
   presentAnswer: tool({
     description:
-      "Finish with advice, evidence IDs, product IDs and a view. Use [[price:PRODUCT_ID]], [[difference:PRODUCT_ID]], [[dimensions:PRODUCT_ID]], [[amount:cart:totalEUR]] and [[count:EVIDENCE_ID:FIELD]] for numeric facts; claim must match evidence.",
+      "Finish the turn. Write numbers as [[price:PRODUCT_ID]], [[difference:PRODUCT_ID]], [[dimensions:PRODUCT_ID]], [[amount:cart:totalEUR]] or [[count:EVIDENCE_ID:FIELD]].",
     inputSchema: answerSchema,
   }),
 };

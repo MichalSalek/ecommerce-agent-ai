@@ -808,3 +808,28 @@ test("a question about putting something into a product names its material, a co
   }
   assert.ok(resolveExplicitFacets("Szukam pokrowca do szklanej karafki.", before, change, filters).error);
 });
+
+test("redundant and misplaced furniture filters do not refuse a clear request", () => {
+  const search = (text: string, criteria: Record<string, unknown>, filters: { facet: "kind" | "type"; value: string }[]) => {
+    const resolved = resolveExplicitFacets(text, before, { operation: "new", language: "pl", criteria }, filters);
+    assert.ok(resolved.change, JSON.stringify(resolved));
+    return transitionState(before, resolved.change).criteria;
+  };
+  for (const filters of [
+    [{ facet: "kind" as const, value: "chair" }],
+    [{ facet: "kind" as const, value: "furniture" }, { facet: "type" as const, value: "chair" }],
+  ]) {
+    const criteria = search("Szukam krzesła do ogrodu", { functionalGroup: "seating", useEnvironment: "outdoor" }, filters);
+    assert.deepEqual([criteria.productTypes, criteria.useEnvironment], [["chair"], "outdoor"]);
+  }
+  const garden = search("Pokaż meble ogrodowe do 200 euro", { maxPrice: 200, query: "garden furniture" }, [{ facet: "kind", value: "furniture" }]);
+  assert.deepEqual([garden.productKind, garden.useEnvironment, garden.maxPrice, garden.query || ""], ["furniture", "outdoor", 200, ""]);
+  assert.ok("error" in resolveExplicitFacets("Szukam lampy", before, { operation: "new", language: "pl", criteria: {} }, [{ facet: "kind", value: "furniture" }]));
+});
+
+test("a ruled-out material is never read as a required one", () => {
+  for (const text of ["Show me lamps, but nothing made of glass", "Pokaż lampy, nic ze szkła"]) {
+    const resolved = resolveExplicitFacets(text, before, { operation: "new", language: "en", criteria: { query: "lamp" } }, [{ facet: "material", value: "glass" }]);
+    assert.ok("error" in resolved, text);
+  }
+});

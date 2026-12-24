@@ -14,10 +14,10 @@ const modelCriteriaWireSchema = criteriaSchema
   })
   .extend({
     query: z.string().max(300).nullable().optional().describe(
-      "English semantic query; empty for structural browsing.",
+      "English; empty to browse.",
     ),
     functionalGroup: criteriaSchema.shape.functionalGroup.nullable().optional().describe(
-      "Complete functional group for a named need.",
+      "Only for a named use.",
     ),
     maxPrice: criteriaSchema.shape.maxPrice.nullable().optional(),
     targetPrice: criteriaSchema.shape.targetPrice.nullable().optional(),
