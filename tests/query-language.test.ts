@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { queryLanguageError } from "../src/application/chat/query-language";
+import { canonicalSemanticQuery, queryLanguageError } from "../src/application/chat/query-language";
 import { productKinds, productTypes } from "../src/domain/catalog/taxonomy";
 
 test("canonical English taxonomy labels are valid encoder queries", () => {
@@ -16,4 +16,10 @@ test("Polish queries still require translation and accepted coffee queries keep 
     assert.equal(queryLanguageError(text)?.code, "QUERY_LANGUAGE", text);
   for (const text of ["morning coffee", "coffee", ""])
     assert.equal(queryLanguageError(text), undefined, text);
+});
+test("a material and a product type are translated without another model call", () => {
+  assert.equal(canonicalSemanticQuery("szklana karafka"), "glass carafe");
+  assert.equal(canonicalSemanticQuery("Ceramiczny kubek"), "ceramic mug");
+  // Anything beyond the two known words is left for the model.
+  for (const query of ["szklana karafka do kawy", "granatowy kubek", "szklana"]) assert.equal(canonicalSemanticQuery(query), query);
 });

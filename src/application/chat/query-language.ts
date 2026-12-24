@@ -1,5 +1,7 @@
 import { products } from "@/data/products";
 import { productKinds, productTypes } from "@/domain/catalog/taxonomy";
+import { MATERIAL_FACTS } from "@/domain/catalog/material-facts";
+import { catalogMaterial } from "@/application/catalog/material-language";
 const fold = (text: string) =>
   text
     .toLowerCase()
@@ -52,14 +54,30 @@ export function queryLanguageError(query: string | undefined) {
     };
 }
 
-/** Translate only a complete, unambiguous catalog label. Unrecognized qualifiers stay in the query for correction. */
-export function canonicalSemanticQuery(query: string): string {
-  if (!queryLanguageError(query)) return query;
-  const label = fold(query.trim());
+const materials = Object.keys(MATERIAL_FACTS).flatMap((name) => catalogMaterial(name) ?? []);
+/** The only English label of a complete Polish kind or type name. */
+function catalogLabel(label: string): string | undefined {
   const options = new Set(
     [...Object.values(productKinds), ...Object.values(productTypes)]
       .filter((entry) => [entry.pl, ...entry.aliases].some((alias) => fold(alias) === label))
       .map((entry) => entry.en),
   );
-  return options.size === 1 ? [...options][0] : query;
+  return options.size === 1 ? [...options][0] : undefined;
+}
+
+/**
+ * Translate only a complete, unambiguous catalog label, alone or after one material adjective (“szklana karafka”).
+ * Unrecognized qualifiers stay in the query for correction, which costs another model call.
+ */
+export function canonicalSemanticQuery(query: string): string {
+  if (!queryLanguageError(query)) return query;
+  const label = fold(query.trim());
+  const whole = catalogLabel(label);
+  if (whole) return whole;
+  const [adjective, ...noun] = label.split(/\s+/);
+  const type = catalogLabel(noun.join(" "));
+  const keys = new Set(
+    materials.filter(({ terms }) => terms.some((term) => fold(term).length >= 4 && adjective.startsWith(fold(term)))).map(({ key }) => key),
+  );
+  return type && keys.size === 1 ? `${[...keys][0]} ${type}` : query;
 }
